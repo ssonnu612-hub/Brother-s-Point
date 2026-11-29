@@ -7,13 +7,13 @@ const CONFIG = {
 
   // Website online daalne ke baad uska link yahan likhein (QR isi se banega)
   // Example: "https://myrestaurant.netlify.app/"
-  siteUrl: "",
+  siteUrl: "https://ssonnu612-hub.github.io/Brother-s-Point/",
 
   totalTables: 10,
 
   // Restaurant ki location (location.html se milegi). Example: lat: 20.123456, lng: 85.123456
-  lat: null,
-  lng: null,
+  lat: 20.296691,
+  lng: 86.526542,
   radiusMeters: 100, // itni doori tak order ho sakta hai
 
   menu: [
