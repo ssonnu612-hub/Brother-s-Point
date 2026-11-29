@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#faf7f2;color:#222;padding-bottom:90px}
+header{background:#9b2c1f;color:#fff;padding:16px;text-align:center}
+h1{margin:0 0 6px;font-size:22px}
+main,.box{max-width:560px;margin:auto}
+main{padding:0 16px}
+h2{font-size:17px;color:#9b2c1f;margin:22px 0 8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff;padding:12px;border-radius:10px;margin-bottom:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#1c7c34}
+.dot.non{background:#b3261e}
+.price{color:#555;font-size:14px;margin-top:4px}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;background:#9b2c1f;color:#fff;padding:8px 16px}
+.qty{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.qty button{padding:6px 13px}
+#bar{position:fixed;bottom:0;left:0;right:0;padding:12px 16px;background:#fff;box-shadow:0 -2px 10px #0002}
+#bar button,#send{width:100%;display:block;padding:14px;font-weight:600}
+dialog{border:0;border-radius:14px;width:min(520px,94vw);padding:18px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
+input,textarea{width:100%;font:inherit;padding:10px;margin:6px 0;border:1px solid #ccc;border-radius:8px}
+#send{background:#14803c;margin-top:8px}
+#close{background:#eee;color:#222;width:100%;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><div id="tableLabel"></div></header>
+<main id="menu"></main>
+<div id="bar" hidden><div class="box"><button id="view"></button></div></div>
+<dialog id="cart">
+  <h2 style="margin-top:0">Aapka Order</h2>
+  <div id="lines"></div>
+  <div id="tableBox"><input id="tableInput" type="number" min="1" placeholder="Table number likhein"></div>
+  <textarea id="note" rows="2" placeholder="Koi note? (jaise: kam teekha)"></textarea>
+  <button id="send">WhatsApp par Order Bhejein</button>
+  <p style="font-size:13px;text-align:center">WhatsApp khulne par <b>Send</b> button zaroor dabayein.</p>
+  <button id="close">Aur item jodein</button>
+</dialog>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const items = CONFIG.menu.flatMap(c => c.items);
+const cart = new Map();
+const valid = n => Number.isInteger(n) && n >= 1 && n <= CONFIG.totalTables;
+const urlTable = Number(new URLSearchParams(location.search).get("table"));
+
+document.title = CONFIG.name + " - Menu";
+$("title").textContent = CONFIG.name;
+$("tableLabel").textContent = valid(urlTable) ? "Table No. " + urlTable : "Menu";
+$("tableBox").hidden = valid(urlTable);
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function change(item, d) {
+  const q = (cart.get(item) || 0) + d;
+  q > 0 ? cart.set(item, q) : cart.delete(item);
+  render();
+}
+function controls(item) {
+  const q = cart.get(item) || 0, box = el("div", undefined, "qty");
+  const btn = (t, d) => { const b = el("button", t); b.type = "button"; b.onclick = () => change(item, d); return b; };
+  if (!q) box.append(btn("Add", 1));
+  else box.append(btn("−", -1), el("b", q), btn("+", 1));
+  return box;
+}
+const total = () => [...cart].reduce((s, [i, q]) => s + i.price * q, 0);
+
+for (const c of CONFIG.menu) {
+  $("menu").append(el("h2", c.category));
+  for (const item of c.items) {
+    const row = el("div", undefined, "item"), info = el("div"), name = el("div");
+    name.append(...(item.veg === undefined ? [] : [el("span", undefined, item.veg ? "dot" : "dot non")]), item.name);
+    info.append(name, el("div", "₹" + item.price, "price"));
+    item.slot = el("div");
+    row.append(info, item.slot);
+    $("menu").append(row);
+  }
+}
+function render() {
+  for (const i of items) i.slot.replaceChildren(controls(i));
+  $("lines").replaceChildren();
+  for (const [i, q] of cart) {
+    const line = el("div", undefined, "line");
+    line.append(el("span", i.name + " (₹" + i.price * q + ")"), controls(i));
+    $("lines").append(line);
+  }
+  if (cart.size) $("lines").append(el("h3", "Total: ₹" + total()));
+  const count = [...cart.values()].reduce((a, b) => a + b, 0);
+  $("view").textContent = "Order Dekhein • " + count + " item • ₹" + total();
+  $("bar").hidden = !count;
+  if (!count && $("cart").open) $("cart").close();
+}
+$("view").onclick = () => $("cart").showModal();
+$("close").onclick = () => $("cart").close();
+// Restaurant se doori (meter mein)
+function distance(a, b, c, d) {
+  const r = x => x * Math.PI / 180;
+  const h = Math.sin(r(c - a) / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(r(d - b) / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(h));
+}
+function atRestaurant(ok) {
+  if (typeof CONFIG.lat !== "number" || typeof CONFIG.lng !== "number")
+    return alert("Restaurant ki location abhi set nahi hai. Staff ko batayein.");
+  if (!navigator.geolocation) return alert("Is phone mein location nahi mil rahi. Waiter ko order dein.");
+  const done = text => { $("send").disabled = false; $("send").textContent = "WhatsApp par Order Bhejein"; if (text) alert(text); };
+  $("send").disabled = true;
+  $("send").textContent = "Location check ho rahi hai...";
+  navigator.geolocation.getCurrentPosition(p => {
+    const { latitude, longitude, accuracy } = p.coords;
+    if (accuracy > 200) return done("Location saaf nahi mili. GPS / Precise location on karke dobara try karein, ya waiter ko order dein.");
+    if (distance(latitude, longitude, CONFIG.lat, CONFIG.lng) > CONFIG.radiusMeters + Math.min(accuracy, 50))
+      return done("Order sirf restaurant ke andar se ho sakta hai.");
+    done();
+    ok();
+  }, () => done("Order ke liye location Allow karein, ya waiter ko order dein."),
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+}
+$("send").onclick = () => {
+  const table = valid(urlTable) ? urlTable : Number($("tableInput").value);
+  if (!valid(table)) return alert("Sahi table number likhein (1 se " + CONFIG.totalTables + ")");
+  if (!/^\d{10,15}$/.test(CONFIG.whatsapp)) return alert("config.js mein WhatsApp number daalein");
+  const note = $("note").value.trim();
+  const msg = [
+    "*NAYA ORDER - TABLE " + table + "*",
+    CONFIG.name, "",
+    ...[...cart].map(([i, q]) => q + " x " + i.name + " = ₹" + i.price * q),
+    "", "*Total: ₹" + total() + "*",
+    ...(note ? ["Note: " + note] : [])
+  ].join("\n");
+  atRestaurant(() => { location.href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(msg); });
+};
+render();
+</script>
+</body>
+</html>

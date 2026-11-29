@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Table QR Codes</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px;background:#fff;color:#000}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.card{border:2px dashed #777;border-radius:12px;padding:16px;text-align:center;break-inside:avoid}
+.card .qr img,.card .qr canvas{margin:auto;max-width:100%}
+button{font:inherit;padding:10px 20px;margin-bottom:16px}
+@media print{button,#msg{display:none}#grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<button onclick="print()">QR Print Karein</button>
+<p id="msg"></p>
+<div id="grid"></div>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const msg = document.getElementById("msg");
+if (!/^https?:\/\//.test(CONFIG.siteUrl)) {
+  msg.textContent = "Pehle website online daalein, phir config.js ke siteUrl mein uska link likhein.";
+} else if (typeof QRCode === "undefined") {
+  msg.textContent = "QR library load nahi hui. Internet check karke page reload karein.";
+} else {
+  for (let t = 1; t <= CONFIG.totalTables; t++) {
+    const url = new URL(CONFIG.siteUrl);
+    url.searchParams.set("table", t);
+    const card = document.createElement("div");
+    card.className = "card";
+    const h = document.createElement("h2"); h.textContent = CONFIG.name;
+    const q = document.createElement("div"); q.className = "qr";
+    const n = document.createElement("h1"); n.textContent = "Table " + t;
+    const p = document.createElement("p"); p.textContent = "Scan karein aur order karein";
+    card.append(h, q, n, p);
+    document.getElementById("grid").append(card);
+    new QRCode(q, { text: url.href, width: 200, height: 200 });
+  }
+}
+</script>
+</body>
+</html>

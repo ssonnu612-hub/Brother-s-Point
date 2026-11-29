@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restaurant Location</title>
+<body style="font-family:system-ui,sans-serif;padding:16px">
+<p>Restaurant ke andar khade hokar button dabayein.</p>
+<button id="b" style="font:inherit;padding:12px 20px">Meri Location Nikalein</button>
+<pre id="out" style="font-size:18px;white-space:pre-wrap"></pre>
+<script>
+const out = document.getElementById("out");
+document.getElementById("b").onclick = () => {
+  out.textContent = "Dhoondh rahe hain...";
+  navigator.geolocation.getCurrentPosition(
+    p => out.textContent = "lat: " + p.coords.latitude.toFixed(6) + ",\nlng: " + p.coords.longitude.toFixed(6) + ",\n\nAccuracy: " + Math.round(p.coords.accuracy) + " meter (50 se kam behtar hai)",
+    () => out.textContent = "Location nahi mili. GPS on karein aur Allow dabayein.",
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+};
+</script>
